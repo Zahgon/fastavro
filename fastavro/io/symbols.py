@@ -11,10 +11,7 @@ class Symbol:
         self.default = default
 
     def get_default(self):
-        if self.default == NO_DEFAULT:
-            raise ValueError("no value and no default")
-        else:
-            return self.default
+        pass
 
     def __eq__(self, other):
         return self.__class__ == other.__class__
@@ -76,10 +73,10 @@ class Alternative(Symbol):
         self.labels = labels
 
     def get_symbol(self, index):
-        return self.production[index]
+        pass
 
     def get_label(self, index):
-        return self.labels[index]
+        pass
 
 
 class Action(Symbol):

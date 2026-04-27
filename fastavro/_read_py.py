@@ -148,11 +148,11 @@ def read_null(
     reader_schema=None,
     options={},
 ):
-    return decoder.read_null()
+    pass
 
 
 def skip_null(decoder, writer_schema=None, named_schemas=None):
-    decoder.read_null()
+    pass
 
 
 def read_boolean(
@@ -162,11 +162,11 @@ def read_boolean(
     reader_schema=None,
     options={},
 ):
-    return decoder.read_boolean()
+    pass
 
 
 def skip_boolean(decoder, writer_schema=None, named_schemas=None):
-    decoder.read_boolean()
+    pass
 
 
 def read_int(
@@ -176,11 +176,11 @@ def read_int(
     reader_schema=None,
     options={},
 ):
-    return decoder.read_int()
+    pass
 
 
 def skip_int(decoder, writer_schema=None, named_schemas=None):
-    decoder.read_int()
+    pass
 
 
 def read_long(
@@ -190,11 +190,11 @@ def read_long(
     reader_schema=None,
     options={},
 ):
-    return decoder.read_long()
+    pass
 
 
 def skip_long(decoder, writer_schema=None, named_schemas=None):
-    decoder.read_long()
+    pass
 
 
 def read_float(
@@ -204,11 +204,11 @@ def read_float(
     reader_schema=None,
     options={},
 ):
-    return decoder.read_float()
+    pass
 
 
 def skip_float(decoder, writer_schema=None, named_schemas=None):
-    decoder.read_float()
+    pass
 
 
 def read_double(
@@ -218,11 +218,11 @@ def read_double(
     reader_schema=None,
     options={},
 ):
-    return decoder.read_double()
+    pass
 
 
 def skip_double(decoder, writer_schema=None, named_schemas=None):
-    decoder.read_double()
+    pass
 
 
 def read_bytes(
@@ -232,11 +232,11 @@ def read_bytes(
     reader_schema=None,
     options={},
 ):
-    return decoder.read_bytes()
+    pass
 
 
 def skip_bytes(decoder, writer_schema=None, named_schemas=None):
-    decoder.read_bytes()
+    pass
 
 
 def read_utf8(
@@ -246,13 +246,11 @@ def read_utf8(
     reader_schema=None,
     options={},
 ):
-    return decoder.read_utf8(
-        handle_unicode_errors=options.get("handle_unicode_errors", "strict")
-    )
+    pass
 
 
 def skip_utf8(decoder, writer_schema=None, named_schemas=None):
-    decoder.read_utf8()
+    pass
 
 
 def read_fixed(
@@ -262,13 +260,11 @@ def read_fixed(
     reader_schema=None,
     options={},
 ):
-    size = writer_schema["size"]
-    return decoder.read_fixed(size)
+    pass
 
 
 def skip_fixed(decoder, writer_schema, named_schemas=None):
-    size = writer_schema["size"]
-    decoder.read_fixed(size)
+    pass
 
 
 def read_enum(
@@ -278,20 +274,11 @@ def read_enum(
     reader_schema=None,
     options={},
 ):
-    symbol = writer_schema["symbols"][decoder.read_enum()]
-    if reader_schema and symbol not in reader_schema["symbols"]:
-        default = reader_schema.get("default")
-        if default:
-            return default
-        else:
-            symlist = reader_schema["symbols"]
-            msg = f"{symbol} not found in reader symbol list {reader_schema['name']}, known symbols: {symlist}"
-            raise SchemaResolutionError(msg)
-    return symbol
+    pass
 
 
 def skip_enum(decoder, writer_schema, named_schemas):
-    decoder.read_enum()
+    pass
 
 
 def read_array(
@@ -301,54 +288,11 @@ def read_array(
     reader_schema=None,
     options={},
 ):
-    if reader_schema:
-
-        def item_reader(decoder, w_schema, r_schema, options):
-            return read_data(
-                decoder,
-                w_schema["items"],
-                named_schemas,
-                r_schema["items"],
-                options,
-            )
-
-    else:
-
-        def item_reader(decoder, w_schema, r_schema, options):
-            return read_data(
-                decoder,
-                w_schema["items"],
-                named_schemas,
-                None,
-                options,
-            )
-
-    read_items = []
-
-    decoder.read_array_start()
-
-    for item in decoder.iter_array():
-        read_items.append(
-            item_reader(
-                decoder,
-                writer_schema,
-                reader_schema,
-                options,
-            )
-        )
-
-    decoder.read_array_end()
-
-    return read_items
+    pass
 
 
 def skip_array(decoder, writer_schema, named_schemas):
-    decoder.read_array_start()
-
-    for item in decoder.iter_array():
-        skip_data(decoder, writer_schema["items"], named_schemas)
-
-    decoder.read_array_end()
+    pass
 
 
 def read_map(
@@ -358,49 +302,11 @@ def read_map(
     reader_schema=None,
     options={},
 ):
-    if reader_schema:
-
-        def item_reader(decoder, w_schema, r_schema):
-            return read_data(
-                decoder,
-                w_schema["values"],
-                named_schemas,
-                r_schema["values"],
-                options,
-            )
-
-    else:
-
-        def item_reader(decoder, w_schema, r_schema):
-            return read_data(
-                decoder,
-                w_schema["values"],
-                named_schemas,
-                None,
-                options,
-            )
-
-    read_items = {}
-
-    decoder.read_map_start()
-
-    for item in decoder.iter_map():
-        key = decoder.read_utf8()
-        read_items[key] = item_reader(decoder, writer_schema, reader_schema)
-
-    decoder.read_map_end()
-
-    return read_items
+    pass
 
 
 def skip_map(decoder, writer_schema, named_schemas):
-    decoder.read_map_start()
-
-    for item in decoder.iter_map():
-        decoder.read_utf8()
-        skip_data(decoder, writer_schema["values"], named_schemas)
-
-    decoder.read_map_end()
+    pass
 
 
 def read_union(
@@ -411,86 +317,12 @@ def read_union(
     options={},
 ):
     # schema resolution
-    index = decoder.read_index()
-    idx_schema = writer_schema[index]
-    idx_reader_schema = None
-
-    if reader_schema:
-        # Handle case where the reader schema is just a single type (not union)
-        if not isinstance(reader_schema, list):
-            if match_types(idx_schema, reader_schema, named_schemas):
-                result = read_data(
-                    decoder,
-                    idx_schema,
-                    named_schemas,
-                    reader_schema,
-                    options,
-                )
-            else:
-                raise SchemaResolutionError(
-                    f"schema mismatch: {writer_schema} not found in {reader_schema}"
-                )
-        else:
-            for schema in reader_schema:
-                if match_types(idx_schema, schema, named_schemas):
-                    idx_reader_schema = schema
-                    result = read_data(
-                        decoder,
-                        idx_schema,
-                        named_schemas,
-                        schema,
-                        options,
-                    )
-                    break
-            else:
-                raise SchemaResolutionError(
-                    f"schema mismatch: {writer_schema} not found in {reader_schema}"
-                )
-    else:
-        result = read_data(decoder, idx_schema, named_schemas, None, options)
-
-    return_record_name_override = options.get("return_record_name_override")
-    return_record_name = options.get("return_record_name")
-    return_named_type_override = options.get("return_named_type_override")
-    return_named_type = options.get("return_named_type")
-    if return_named_type_override and is_single_name_union(writer_schema):
-        return result
-    elif return_named_type and extract_record_type(idx_schema) in NAMED_TYPES:
-        schema_name = (
-            idx_reader_schema["name"] if idx_reader_schema else idx_schema["name"]
-        )
-        return (schema_name, result)
-    elif return_named_type and extract_record_type(idx_schema) not in AVRO_TYPES:
-        # idx_schema is a named type
-        schema_name = (
-            named_schemas["reader"][idx_reader_schema]["name"]
-            if idx_reader_schema
-            else named_schemas["writer"][idx_schema]["name"]
-        )
-        return (schema_name, result)
-    elif return_record_name_override and is_single_record_union(writer_schema):
-        return result
-    elif return_record_name and extract_record_type(idx_schema) == "record":
-        schema_name = (
-            idx_reader_schema["name"] if idx_reader_schema else idx_schema["name"]
-        )
-        return (schema_name, result)
-    elif return_record_name and extract_record_type(idx_schema) not in AVRO_TYPES:
-        # idx_schema is a named type
-        schema_name = (
-            named_schemas["reader"][idx_reader_schema]["name"]
-            if idx_reader_schema
-            else named_schemas["writer"][idx_schema]["name"]
-        )
-        return (schema_name, result)
-    else:
-        return result
+    pass
 
 
 def skip_union(decoder, writer_schema, named_schemas):
     # schema resolution
-    index = decoder.read_index()
-    skip_data(decoder, writer_schema[index], named_schemas)
+    pass
 
 
 def read_record(
@@ -518,56 +350,11 @@ def read_record(
          writer's schema does not have a field with the same name, then the
          field's value is unset.
     """
-    record = {}
-    if reader_schema is None:
-        for field in writer_schema["fields"]:
-            record[field["name"]] = read_data(
-                decoder,
-                field["type"],
-                named_schemas,
-                None,
-                options,
-            )
-    else:
-        readers_field_dict = {}
-        aliases_field_dict = {}
-        for f in reader_schema["fields"]:
-            readers_field_dict[f["name"]] = f
-            for alias in f.get("aliases", []):
-                aliases_field_dict[alias] = f
-
-        for field in writer_schema["fields"]:
-            readers_field = readers_field_dict.get(
-                field["name"],
-                aliases_field_dict.get(field["name"]),
-            )
-            if readers_field:
-                readers_field_name = readers_field["name"]
-                record[readers_field_name] = read_data(
-                    decoder,
-                    field["type"],
-                    named_schemas,
-                    readers_field["type"],
-                    options,
-                )
-                del readers_field_dict[readers_field_name]
-            else:
-                skip_data(decoder, field["type"], named_schemas)
-
-        # fill in default values
-        for f_name, field in readers_field_dict.items():
-            if "default" in field:
-                record[field["name"]] = field["default"]
-            else:
-                msg = f"No default value for field {field['name']} in {reader_schema['name']}"
-                raise SchemaResolutionError(msg)
-
-    return record
+    pass
 
 
 def skip_record(decoder, writer_schema, named_schemas):
-    for field in writer_schema["fields"]:
-        skip_data(decoder, field["type"], named_schemas)
+    pass
 
 
 READERS = {
@@ -678,44 +465,31 @@ def read_data(
 
 
 def skip_data(decoder, writer_schema, named_schemas):
-    record_type = extract_record_type(writer_schema)
-
-    reader_fn = SKIPS.get(record_type)
-    if reader_fn:
-        reader_fn(decoder, writer_schema, named_schemas)
-    else:
-        skip_data(decoder, named_schemas["writer"][record_type], named_schemas)
+    pass
 
 
 def skip_sync(fo, sync_marker):
     """Skip an expected sync marker, complaining if it doesn't match"""
-    if fo.read(SYNC_SIZE) != sync_marker:
-        raise ValueError("expected sync marker not found")
+    pass
 
 
 def null_read_block(decoder):
     """Read block in "null" codec."""
-    return BytesIO(decoder.read_bytes())
+    pass
 
 
 def deflate_read_block(decoder):
     """Read block in "deflate" codec."""
-    data = decoder.read_bytes()
-    # -15 is the log of the window size; negative indicates "raw" (no
-    # zlib headers) decompression.  See zlib.h.
-    return BytesIO(zlib.decompressobj(-15).decompress(data))
+    pass
 
 
 def bzip2_read_block(decoder):
     """Read block in "bzip2" codec."""
-    data = decoder.read_bytes()
-    return BytesIO(bz2.decompress(data))
+    pass
 
 
 def xz_read_block(decoder):
-    length = read_long(decoder)
-    data = decoder.read_fixed(length)
-    return BytesIO(lzma.decompress(data))
+    pass
 
 
 BLOCK_READERS = {
@@ -727,10 +501,7 @@ BLOCK_READERS = {
 
 
 def snappy_read_block(decoder):
-    length = read_long(decoder)
-    data = decoder.read_fixed(length - 4)
-    decoder.read_fixed(4)  # CRC
-    return BytesIO(snappy_decompress(data))
+    pass
 
 
 try:
@@ -755,9 +526,7 @@ else:
 
 
 def zstandard_read_block(decoder):
-    length = read_long(decoder)
-    data = decoder.read_fixed(length)
-    return BytesIO(zstd.decompress(data))
+    pass
 
 
 try:
@@ -772,9 +541,7 @@ else:
 
 
 def lz4_read_block(decoder):
-    length = read_long(decoder)
-    data = decoder.read_fixed(length)
-    return BytesIO(lz4.block.decompress(data))
+    pass
 
 
 try:
@@ -795,31 +562,7 @@ def _iter_avro_records(
     options,
 ):
     """Return iterator over avro records."""
-    sync_marker = header["sync"]
-
-    read_block = BLOCK_READERS.get(codec)
-    if not read_block:
-        raise ValueError(f"Unrecognized codec: {codec}")
-
-    block_count = 0
-    while True:
-        try:
-            block_count = decoder.read_long()
-        except EOFError:
-            return
-
-        block_fo = read_block(decoder)
-
-        for i in range(block_count):
-            yield read_data(
-                BinaryDecoder(block_fo),
-                writer_schema,
-                named_schemas,
-                reader_schema,
-                options,
-            )
-
-        skip_sync(decoder.fo, sync_marker)
+    pass
 
 
 def _iter_avro_blocks(
@@ -832,36 +575,7 @@ def _iter_avro_blocks(
     options,
 ):
     """Return iterator over avro blocks."""
-    sync_marker = header["sync"]
-
-    read_block = BLOCK_READERS.get(codec)
-    if not read_block:
-        raise ValueError(f"Unrecognized codec: {codec}")
-
-    while True:
-        offset = decoder.fo.tell()
-        try:
-            num_block_records = decoder.read_long()
-        except EOFError:
-            return
-
-        block_bytes = read_block(decoder)
-
-        skip_sync(decoder.fo, sync_marker)
-
-        size = decoder.fo.tell() - offset
-
-        yield Block(
-            block_bytes,
-            num_block_records,
-            codec,
-            reader_schema,
-            writer_schema,
-            named_schemas,
-            offset,
-            size,
-            options,
-        )
+    pass
 
 
 class Block:
@@ -953,52 +667,11 @@ class file_reader(Generic[T]):
         self._elems = None
 
     def _read_header(self):
-        try:
-            self._header = read_data(
-                self.decoder,
-                HEADER_SCHEMA,
-                self._named_schemas,
-                None,
-                self.options,
-            )
-        except EOFError:
-            raise ValueError("cannot read header - is it an avro file?")
-
-        # `meta` values are bytes. So, the actual decoding has to be external.
-        self.metadata = {k: v.decode() for k, v in self._header["meta"].items()}
-
-        self._schema = json.loads(self.metadata["avro.schema"])
-        self.codec = self.metadata.get("avro.codec", "null")
-
-        # Older avro files created before we were more strict about
-        # defaults might have been writen with a bad default. Since we re-parse
-        # the writer schema here, it will now fail. Therefore, if a user
-        # provides a reader schema that passes parsing, we will ignore those
-        # default errors
-        if self.reader_schema is not None:
-            ignore_default_error = True
-        else:
-            ignore_default_error = False
-
-        # Always parse the writer schema since it might have named types that
-        # need to be stored in self._named_types
-        self.writer_schema = parse_schema(
-            self._schema,
-            self._named_schemas["writer"],
-            _write_hint=False,
-            _force=True,
-            _ignore_default_error=ignore_default_error,
-        )
+        pass
 
     @property
     def schema(self):
-        import warnings
-
-        warnings.warn(
-            "The 'schema' attribute is deprecated. Please use 'writer_schema'",
-            DeprecationWarning,
-        )
-        return self._schema
+        pass
 
     def __iter__(self) -> Iterator[T]:
         if not self._elems:
@@ -1110,15 +783,7 @@ class reader(file_reader[AvroMessage]):
             self._named_schemas["reader"] = {}
 
             def _elems():
-                while not self.decoder.done:
-                    yield read_data(
-                        self.decoder,
-                        self.writer_schema,
-                        self._named_schemas,
-                        self.reader_schema,
-                        self.options,
-                    )
-                    self.decoder.drain()
+                pass
 
             self._elems = _elems()
 
@@ -1328,17 +993,4 @@ def is_avro(path_or_buffer: Union[str, IO]) -> bool:
     path_or_buffer
         Path to file
     """
-    fp: IO
-    if isinstance(path_or_buffer, str):
-        fp = open(path_or_buffer, "rb")
-        close = True
-    else:
-        fp = path_or_buffer
-        close = False
-
-    try:
-        header = fp.read(len(MAGIC))
-        return header == MAGIC
-    finally:
-        if close:
-            fp.close()
+    pass

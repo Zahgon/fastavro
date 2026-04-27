@@ -18,62 +18,46 @@ epoch_naive = datetime(1970, 1, 1)
 
 def read_timestamp_millis(data, writer_schema=None, reader_schema=None):
     # Cannot use datetime.fromtimestamp: https://bugs.python.org/issue36439
-    return epoch + timedelta(microseconds=data * 1000)
+    pass
 
 
 def read_local_timestamp_millis(
     data: int, writer_schema=None, reader_schema=None
 ) -> datetime:
     # Cannot use datetime.fromtimestamp: https://bugs.python.org/issue36439
-    return epoch_naive + timedelta(microseconds=data * 1000)
+    pass
 
 
 def read_timestamp_micros(data, writer_schema=None, reader_schema=None):
     # Cannot use datetime.fromtimestamp: https://bugs.python.org/issue36439
-    return epoch + timedelta(microseconds=data)
+    pass
 
 
 def read_local_timestamp_micros(
     data: int, writer_schema=None, reader_schema=None
 ) -> datetime:
     # Cannot use datetime.fromtimestamp: https://bugs.python.org/issue36439
-    return epoch_naive + timedelta(microseconds=data)
+    pass
 
 
 def read_date(data, writer_schema=None, reader_schema=None):
-    return date.fromordinal(data + DAYS_SHIFT)
+    pass
 
 
 def read_uuid(data, writer_schema=None, reader_schema=None):
-    return uuid.UUID(data)
+    pass
 
 
 def read_decimal(data, writer_schema=None, reader_schema=None):
-    scale = writer_schema.get("scale", 0)
-    precision = writer_schema["precision"]
-
-    unscaled_datum = int.from_bytes(data, byteorder="big", signed=True)
-
-    decimal_context.prec = precision
-    return decimal_context.create_decimal(unscaled_datum).scaleb(
-        -scale, decimal_context
-    )
+    pass
 
 
 def read_time_millis(data, writer_schema=None, reader_schema=None):
-    h = int(data / MLS_PER_HOUR)
-    m = int(data / MLS_PER_MINUTE) % 60
-    s = int(data / MLS_PER_SECOND) % 60
-    mls = int(data % MLS_PER_SECOND) * 1000
-    return time(h, m, s, mls)
+    pass
 
 
 def read_time_micros(data, writer_schema=None, reader_schema=None):
-    h = int(data / MCS_PER_HOUR)
-    m = int(data / MCS_PER_MINUTE) % 60
-    s = int(data / MCS_PER_SECOND) % 60
-    mcs = data % MCS_PER_SECOND
-    return time(h, m, s, mcs)
+    pass
 
 
 LOGICAL_READERS = {

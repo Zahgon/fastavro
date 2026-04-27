@@ -15,22 +15,22 @@ NoValue = object()
 
 def _validate_null(datum, **kwargs):
     """Checks that the data value is None."""
-    return datum is None
+    pass
 
 
 def _validate_boolean(datum, **kwargs):
     """Check that the data value is bool instance"""
-    return isinstance(datum, bool)
+    pass
 
 
 def _validate_string(datum, **kwargs):
     """Check that the data value is string"""
-    return isinstance(datum, str)
+    pass
 
 
 def _validate_bytes(datum, **kwargs):
     """Check that the data value is python bytes type"""
-    return isinstance(datum, (bytes, bytearray))
+    pass
 
 
 def _validate_int(datum, **kwargs):
@@ -42,11 +42,7 @@ def _validate_int(datum, **kwargs):
 
     conditional python types: int, numbers.Integral
     """
-    return (
-        isinstance(datum, (int, numbers.Integral))
-        and INT_MIN_VALUE <= datum <= INT_MAX_VALUE
-        and not isinstance(datum, bool)
-    )
+    pass
 
 
 def _validate_long(datum, **kwargs):
@@ -58,11 +54,7 @@ def _validate_long(datum, **kwargs):
 
     conditional python types: int, numbers.Integral
     """
-    return (
-        isinstance(datum, (int, numbers.Integral))
-        and LONG_MIN_VALUE <= datum <= LONG_MAX_VALUE
-        and not isinstance(datum, bool)
-    )
+    pass
 
 
 def _validate_float(datum, **kwargs):
@@ -73,7 +65,7 @@ def _validate_float(datum, **kwargs):
     conditional python types
     (int, float, numbers.Real)
     """
-    return isinstance(datum, (int, float, numbers.Real)) and not isinstance(datum, bool)
+    pass
 
 
 def _validate_fixed(datum, schema, **kwargs):
@@ -81,31 +73,17 @@ def _validate_fixed(datum, schema, **kwargs):
     Check that the data value is fixed width bytes,
     matching the schema['size'] exactly!
     """
-    return isinstance(datum, bytes) and len(datum) == schema["size"]
+    pass
 
 
 def _validate_enum(datum, schema, **kwargs):
     """Check that the data value matches one of the enum symbols."""
-    return datum in schema["symbols"]
+    pass
 
 
 def _validate_array(datum, schema, named_schemas, parent_ns, raise_errors, options):
     """Check that the data list values all match schema['items']."""
-    return (
-        isinstance(datum, (Sequence, array.array))
-        and not isinstance(datum, str)
-        and all(
-            _validate(
-                datum=d,
-                schema=schema["items"],
-                named_schemas=named_schemas,
-                field=parent_ns,
-                raise_errors=raise_errors,
-                options=options,
-            )
-            for d in datum
-        )
-    )
+    pass
 
 
 def _validate_map(datum, schema, named_schemas, parent_ns, raise_errors, options):
@@ -113,21 +91,7 @@ def _validate_map(datum, schema, named_schemas, parent_ns, raise_errors, options
     Check that the data is a Map(k,v)
     matching values to schema['values'] type.
     """
-    return (
-        isinstance(datum, Mapping)
-        and all(isinstance(k, str) for k in datum)
-        and all(
-            _validate(
-                datum=v,
-                schema=schema["values"],
-                named_schemas=named_schemas,
-                field=parent_ns,
-                raise_errors=raise_errors,
-                options=options,
-            )
-            for v in datum.values()
-        )
-    )
+    pass
 
 
 def _validate_record(datum, schema, named_schemas, parent_ns, raise_errors, options):
@@ -135,22 +99,7 @@ def _validate_record(datum, schema, named_schemas, parent_ns, raise_errors, opti
     Check that the data is a Mapping type with all schema defined fields
     validated as True.
     """
-    _, fullname = schema_name(schema, parent_ns)
-    return (
-        isinstance(datum, Mapping)
-        and not ("-type" in datum and datum["-type"] != fullname)
-        and all(
-            _validate(
-                datum=datum.get(f["name"], f.get("default", NoValue)),
-                schema=f["type"],
-                named_schemas=named_schemas,
-                field=f"{fullname}.{f['name']}",
-                raise_errors=raise_errors,
-                options=options,
-            )
-            for f in schema["fields"]
-        )
-    )
+    pass
 
 
 def _validate_union(datum, schema, named_schemas, parent_ns, raise_errors, options):
@@ -158,44 +107,7 @@ def _validate_union(datum, schema, named_schemas, parent_ns, raise_errors, optio
     Check that the data is a list type with possible options to
     validate as True.
     """
-    if isinstance(datum, tuple) and not options.get("disable_tuple_notation"):
-        name, datum = datum
-        for candidate in schema:
-            if extract_record_type(candidate) == "record":
-                schema_name = candidate["name"]
-            else:
-                schema_name = candidate
-            if schema_name == name:
-                return _validate(
-                    datum,
-                    schema=candidate,
-                    named_schemas=named_schemas,
-                    field=parent_ns,
-                    raise_errors=raise_errors,
-                    options=options,
-                )
-        else:
-            return False
-
-    errors = []
-    for s in schema:
-        try:
-            ret = _validate(
-                datum,
-                schema=s,
-                named_schemas=named_schemas,
-                field=parent_ns,
-                raise_errors=raise_errors,
-                options=options,
-            )
-            if ret:
-                # We exit on the first passing type in Unions
-                return True
-        except ValidationError as e:
-            errors.extend(e.errors)
-    if raise_errors:
-        raise ValidationError(*errors)
-    return False
+    pass
 
 
 VALIDATORS = {

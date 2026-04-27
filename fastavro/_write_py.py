@@ -28,18 +28,18 @@ from .types import Schema, NamedSchemas
 
 def write_null(encoder, datum, schema, named_schemas, fname, options):
     """null is written as zero bytes"""
-    encoder.write_null()
+    pass
 
 
 def write_boolean(encoder, datum, schema, named_schemas, fname, options):
     """A boolean is written as a single byte whose value is either 0 (false) or
     1 (true)."""
-    encoder.write_boolean(datum)
+    pass
 
 
 def write_int(encoder, datum, schema, named_schemas, fname, options):
     """int and long values are written using variable-length, zig-zag coding."""
-    encoder.write_int(datum)
+    pass
 
 
 def write_long(encoder, datum, schema, named_schemas, fname, options):
@@ -51,47 +51,42 @@ def write_float(encoder, datum, schema, named_schemas, fname, options):
     """A float is written as 4 bytes.  The float is converted into a 32-bit
     integer using a method equivalent to Java's floatToIntBits and then encoded
     in little-endian format."""
-    encoder.write_float(datum)
+    pass
 
 
 def write_double(encoder, datum, schema, named_schemas, fname, options):
     """A double is written as 8 bytes.  The double is converted into a 64-bit
     integer using a method equivalent to Java's doubleToLongBits and then
     encoded in little-endian format."""
-    encoder.write_double(datum)
+    pass
 
 
 def write_bytes(encoder, datum, schema, named_schemas, fname, options):
     """Bytes are encoded as a long followed by that many bytes of data."""
-    encoder.write_bytes(datum)
+    pass
 
 
 def write_utf8(encoder, datum, schema, named_schemas, fname, options):
     """A string is encoded as a long followed by that many bytes of UTF-8
     encoded character data."""
-    encoder.write_utf8(datum)
+    pass
 
 
 def write_crc32(encoder, datum):
     """A 4-byte, big-endian CRC32 checksum"""
-    encoder.write_crc32(datum)
+    pass
 
 
 def write_fixed(encoder, datum, schema, named_schemas, fname, options):
     """Fixed instances are encoded using the number of bytes declared in the
     schema."""
-    if len(datum) != schema["size"]:
-        raise ValueError(
-            f"data of length {len(datum)} does not match schema size: {schema}"
-        )
-    encoder.write_fixed(datum)
+    pass
 
 
 def write_enum(encoder, datum, schema, named_schemas, fname, options):
     """An enum is encoded by a int, representing the zero-based position of
     the symbol in the schema."""
-    index = schema["symbols"].index(datum)
-    encoder.write_enum(index)
+    pass
 
 
 def write_array(encoder, datum, schema, named_schemas, fname, options):
@@ -104,14 +99,7 @@ def write_array(encoder, datum, schema, named_schemas, fname, options):
     If a block's count is negative, then the count is followed immediately by a
     long block size, indicating the number of bytes in the block.  The actual
     count in this case is the absolute value of the count written."""
-    encoder.write_array_start()
-    if len(datum) > 0:
-        encoder.write_item_count(len(datum))
-        dtype = schema["items"]
-        for item in datum:
-            write_data(encoder, item, dtype, named_schemas, fname, options)
-            encoder.end_item()
-    encoder.write_array_end()
+    pass
 
 
 def write_map(encoder, datum, schema, named_schemas, fname, options):
@@ -124,113 +112,14 @@ def write_map(encoder, datum, schema, named_schemas, fname, options):
     If a block's count is negative, then the count is followed immediately by a
     long block size, indicating the number of bytes in the block. The actual
     count in this case is the absolute value of the count written."""
-    encoder.write_map_start()
-    if len(datum) > 0:
-        encoder.write_item_count(len(datum))
-        vtype = schema["values"]
-        for key, val in datum.items():
-            encoder.write_utf8(key)
-            write_data(encoder, val, vtype, named_schemas, fname, options)
-    encoder.write_map_end()
+    pass
 
 
 def write_union(encoder, datum, schema, named_schemas, fname, options):
     """A union is encoded by first writing a long value indicating the
     zero-based position within the union of the schema of its value. The value
     is then encoded per the indicated schema within the union."""
-
-    best_match_index = -1
-    if isinstance(datum, tuple) and not options.get("disable_tuple_notation"):
-        name, datum = datum
-        for index, candidate in enumerate(schema):
-            extracted_type = extract_record_type(candidate)
-            if extracted_type in NAMED_TYPES:
-                schema_name = candidate["name"]
-            else:
-                schema_name = extracted_type
-            if name == schema_name:
-                best_match_index = index
-                break
-
-        if best_match_index == -1:
-            field = f"on field {fname}" if fname else ""
-            msg = (
-                f"provided union type name {name} not found in schema "
-                + f"{schema} {field}"
-            )
-            raise ValueError(msg)
-        index = best_match_index
-    else:
-        pytype = type(datum)
-        most_fields = -1
-
-        # All of Python's floating point values are doubles, so to
-        # avoid loss of precision, we should always prefer 'double'
-        # if we are forced to choose between float and double.
-        #
-        # If 'double' comes before 'float' in the union, then we'll immediately
-        # choose it, and don't need to worry. But if 'float' comes before
-        # 'double', we don't want to pick it.
-        #
-        # So, if we ever see 'float', we skim through the rest of the options,
-        # just to see if 'double' is a possibility, because we'd prefer it.
-        could_be_float = False
-
-        for index, candidate in enumerate(schema):
-            if could_be_float:
-                if extract_record_type(candidate) == "double":
-                    best_match_index = index
-                    break
-                else:
-                    # Nothing except "double" is even worth considering.
-                    continue
-
-            if _validate(
-                datum,
-                candidate,
-                named_schemas,
-                raise_errors=False,
-                field="",
-                options=options,
-            ):
-                record_type = extract_record_type(candidate)
-                if record_type in named_schemas:
-                    # Convert named record types into their full schema so that we can check most_fields
-                    candidate = named_schemas[record_type]
-                    record_type = extract_record_type(candidate)
-
-                if record_type == "record":
-                    logical_type = extract_logical_type(candidate)
-                    if logical_type:
-                        prepare = LOGICAL_WRITERS.get(logical_type)
-                        if prepare:
-                            datum = prepare(datum, candidate)
-
-                    candidate_fields = set(f["name"] for f in candidate["fields"])
-                    datum_fields = set(datum)
-                    fields = len(candidate_fields.intersection(datum_fields))
-                    if fields > most_fields:
-                        best_match_index = index
-                        most_fields = fields
-                elif record_type == "float":
-                    best_match_index = index
-                    # Continue in the loop, because it's possible that there's
-                    # another candidate which has record type 'double'
-                    could_be_float = True
-                else:
-                    best_match_index = index
-                    break
-        if best_match_index == -1:
-            field = f"on field {fname}" if fname else ""
-            raise ValueError(
-                f"{repr(datum)} (type {pytype}) do not match {schema} {field}"
-            )
-        index = best_match_index
-
-    # write data
-    # TODO: There should be a way to give just the index
-    encoder.write_index(index, schema[index])
-    write_data(encoder, datum, schema[index], named_schemas, fname, options)
+    pass
 
 
 def write_record(encoder, datum, schema, named_schemas, fname, options):
@@ -238,35 +127,7 @@ def write_record(encoder, datum, schema, named_schemas, fname, options):
     that they are declared. In other words, a record is encoded as just the
     concatenation of the encodings of its fields.  Field values are encoded per
     their schema."""
-    extras = set(datum) - set(field["name"] for field in schema["fields"])
-    if (options.get("strict") or options.get("strict_allow_default")) and extras:
-        raise ValueError(
-            f'record contains more fields than the schema specifies: {", ".join(extras)}'
-        )
-    for field in schema["fields"]:
-        name = field["name"]
-        field_type = field["type"]
-        if name not in datum:
-            if options.get("strict") or (
-                options.get("strict_allow_default") and "default" not in field
-            ):
-                raise ValueError(
-                    f"Field {name} is specified in the schema but missing from the record"
-                )
-            elif "default" not in field and "null" not in field_type:
-                raise ValueError(f"no value and no default for {name}")
-        datum_value = datum.get(name, field.get("default"))
-        if field_type == "float" or field_type == "double":
-            # Handle float values like "NaN"
-            datum_value = float(datum_value)
-        write_data(
-            encoder,
-            datum_value,
-            field_type,
-            named_schemas,
-            name,
-            options,
-        )
+    pass
 
 
 WRITERS = {
@@ -326,44 +187,27 @@ def write_data(encoder, datum, schema, named_schemas, fname, options):
 
 
 def write_header(encoder, metadata, sync_marker):
-    header = {
-        "magic": MAGIC,
-        "meta": {key: value.encode() for key, value in metadata.items()},
-        "sync": sync_marker,
-    }
-    write_data(encoder, header, HEADER_SCHEMA, {}, "", {})
+    pass
 
 
 def null_write_block(encoder, block_bytes, compression_level):
     """Write block in "null" codec."""
-    encoder.write_long(len(block_bytes))
-    encoder._fo.write(block_bytes)
+    pass
 
 
 def deflate_write_block(encoder, block_bytes, compression_level):
     """Write block in "deflate" codec."""
-    # The first two characters and last character are zlib
-    # wrappers around deflate data.
-    if compression_level is not None:
-        data = zlib.compress(block_bytes, compression_level)[2:-1]
-    else:
-        data = zlib.compress(block_bytes)[2:-1]
-    encoder.write_long(len(data))
-    encoder._fo.write(data)
+    pass
 
 
 def bzip2_write_block(encoder, block_bytes, compression_level):
     """Write block in "bzip2" codec."""
-    data = bz2.compress(block_bytes)
-    encoder.write_long(len(data))
-    encoder._fo.write(data)
+    pass
 
 
 def xz_write_block(encoder, block_bytes, compression_level):
     """Write block in "xz" codec."""
-    data = lzma.compress(block_bytes)
-    encoder.write_long(len(data))
-    encoder._fo.write(data)
+    pass
 
 
 BLOCK_WRITERS = {
@@ -386,10 +230,7 @@ def _missing_codec_lib(codec, *libraries):
 
 def snappy_write_block(encoder, block_bytes, compression_level):
     """Write block in "snappy" codec."""
-    data = snappy_compress(block_bytes)
-    encoder.write_long(len(data) + 4)  # for CRC
-    encoder._fo.write(data)
-    encoder.write_crc32(block_bytes)
+    pass
 
 
 try:
@@ -415,12 +256,7 @@ else:
 
 def zstandard_write_block(encoder, block_bytes, compression_level):
     """Write block in "zstandard" codec."""
-    if compression_level is not None:
-        data = zstd.compress(block_bytes, level=compression_level)
-    else:
-        data = zstd.compress(block_bytes)
-    encoder.write_long(len(data))
-    encoder._fo.write(data)
+    pass
 
 
 try:
@@ -436,9 +272,7 @@ else:
 
 def lz4_write_block(encoder, block_bytes, compression_level):
     """Write block in "lz4" codec."""
-    data = lz4.block.compress(block_bytes)
-    encoder.write_long(len(data))
-    encoder._fo.write(data)
+    pass
 
 
 try:
@@ -569,11 +403,7 @@ class Writer(GenericWriter):
 
     def write_block(self, block):
         # Clear existing block if there are any records pending
-        if self.io._fo.tell() or self.block_count > 0:
-            self.dump()
-        self.encoder.write_long(block.num_records)
-        self.block_writer(self.encoder, block.bytes_.getvalue(), self.compression_level)
-        self.encoder._fo.write(self.sync_marker)
+        pass
 
     def flush(self):
         if self.io._fo.tell() or self.block_count > 0:

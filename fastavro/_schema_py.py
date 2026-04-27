@@ -677,35 +677,11 @@ def load_schema(
 
         parsed_schema = load_schema("namespace.Parent.avsc")
     """
-    schema_name = schema_path
-    if repo is None:
-        file_dir, file_name = path.split(schema_path)
-        schema_name, _file_ext = path.splitext(file_name)
-        repo = FlatDictRepository(file_dir)
-
-    if named_schemas is None:
-        named_schemas = {}
-
-    if _injected_schemas is None:
-        _injected_schemas = set()
-
-    return _load_schema(
-        schema_name, repo, named_schemas, _write_hint, _injected_schemas
-    )
+    pass
 
 
 def _load_schema(schema_name, repo, named_schemas, write_hint, injected_schemas):
-    try:
-        schema = repo.load(schema_name)
-        return _parse_schema_with_repo(
-            schema,
-            repo,
-            named_schemas,
-            write_hint,
-            injected_schemas,
-        )
-    except SchemaRepositoryError as error:
-        raise error
+    pass
 
 
 def _parse_schema_with_repo(
@@ -715,125 +691,11 @@ def _parse_schema_with_repo(
     write_hint,
     injected_schemas,
 ):
-    try:
-        schema_copy = deepcopy(named_schemas)
-        return parse_schema(
-            schema,
-            named_schemas=named_schemas,
-            _write_hint=write_hint,
-        )
-    except UnknownType as error:
-        missing_subject = error.name
-        try:
-            sub_schema = _load_schema(
-                missing_subject,
-                repo,
-                named_schemas=schema_copy,
-                write_hint=False,
-                injected_schemas=injected_schemas,
-            )
-        except SchemaRepositoryError:
-            raise error
-
-        if sub_schema["name"] not in injected_schemas:
-            injected_schema = _inject_schema(schema, sub_schema)
-            if isinstance(schema, str) or isinstance(schema, list):
-                schema = injected_schema[0]
-            injected_schemas.add(sub_schema["name"])
-        return _parse_schema_with_repo(
-            schema, repo, schema_copy, write_hint, injected_schemas
-        )
+    pass
 
 
 def _inject_schema(outer_schema, inner_schema, ns="", is_injected=False):
-    namespace = ns  # Avoids a conflict with a C++ keyword in Cythonized path.
-    # Once injected, we can stop checking to see if we need to inject since it
-    # should only be done once at most
-    if is_injected is True:
-        return outer_schema, is_injected
-
-    # union schemas
-    if isinstance(outer_schema, list):
-        union = []
-        for each_schema in outer_schema:
-            if is_injected:
-                union.append(each_schema)
-            else:
-                return_schema, injected = _inject_schema(
-                    each_schema, inner_schema, namespace, is_injected
-                )
-                union.append(return_schema)
-                if injected is True:
-                    is_injected = injected
-        return union, is_injected
-
-    # string schemas; this could be either a named schema or a primitive type
-    elif not isinstance(outer_schema, dict):
-        if outer_schema in PRIMITIVES:
-            return outer_schema, is_injected
-
-        if "." not in outer_schema and namespace:
-            outer_schema = namespace + "." + outer_schema
-
-        if outer_schema == inner_schema["name"]:
-            return inner_schema, True
-        else:
-            # Hit a named schema that has already been loaded previously. Return
-            # the outer_schema so we keep looking
-            return outer_schema, is_injected
-    else:
-        # Remaining valid schemas must be dict types
-        schema_type = outer_schema["type"]
-
-        if schema_type == "array":
-            return_schema, injected = _inject_schema(
-                outer_schema["items"], inner_schema, namespace, is_injected
-            )
-            outer_schema["items"] = return_schema
-            return outer_schema, injected
-
-        elif schema_type == "map":
-            return_schema, injected = _inject_schema(
-                outer_schema["values"], inner_schema, namespace, is_injected
-            )
-            outer_schema["values"] = return_schema
-            return outer_schema, injected
-
-        elif schema_type == "enum":
-            return outer_schema, is_injected
-
-        elif schema_type == "fixed":
-            return outer_schema, is_injected
-
-        elif schema_type == "record" or schema_type == "error":
-            # records
-            namespace, _ = schema_name(outer_schema, namespace)
-            fields = []
-            for field in outer_schema.get("fields", []):
-                if is_injected:
-                    fields.append(field)
-                else:
-                    return_schema, injected = _inject_schema(
-                        field["type"], inner_schema, namespace, is_injected
-                    )
-                    field["type"] = return_schema
-                    fields.append(field)
-
-                    if injected is True:
-                        is_injected = injected
-            if fields:
-                outer_schema["fields"] = fields
-
-            return outer_schema, is_injected
-
-        elif schema_type in PRIMITIVES:
-            return outer_schema, is_injected
-
-        else:
-            raise Exception(
-                "Internal error; "
-                + "You should raise an issue in the fastavro github repository"
-            )
+    pass
 
 
 def load_schema_ordered(
@@ -891,24 +753,7 @@ def load_schema_ordered(
             ["path/to/namespace.Child.avsc", "path/to/Parent.avsc"]
         )
     """
-    loaded_schemas = []
-    named_schemas: NamedSchemas = {}
-    for idx, schema_path in enumerate(ordered_schemas):
-        # _write_hint is always False except maybe the outer most schema
-        _last = _write_hint if idx + 1 == len(ordered_schemas) else False
-        schema = load_schema(
-            schema_path, named_schemas=named_schemas, _write_hint=_last
-        )
-        loaded_schemas.append(schema)
-
-    top_first_order = loaded_schemas[::-1]
-    outer_schema = top_first_order.pop(0)
-
-    while top_first_order:
-        sub_schema = top_first_order.pop(0)
-        _inject_schema(outer_schema, sub_schema)
-
-    return outer_schema
+    pass
 
 
 def to_parsing_canonical_form(schema: Schema) -> str:
